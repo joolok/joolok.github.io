@@ -12,20 +12,20 @@
   "group_names": {"Linnut": {"sv": "Fåglar", "en": "Birds"}, "Nisäkkäät": {"sv": "Däggdjur", "en": "Mammals"}, "Maisemat": {"sv": "Landskap", "en": "Landscapes"}, "B&W": {"sv": "B&W", "en": "B&W"}, "Kaupunkimaisema": {"sv": "stadsbild", "en": "urban landscape"}},
   "albums": [
     {"folder": "viherpeippo", "title": "Viherpeippo", "year": 2026, "group": "Linnut"},
-    {"folder": "viiksitimali", "title": "Viiksitimali", "title_sv": "skäggmes.", "title_en": "bearded reedling", "year": 2026, "group": "Linnut"},
-    {"folder": "sarvipollo", "title": "Sarvipöllö", "title_sv": "hornuggla", "title_en": "long-eared owl", "year": 2026, "group": "Linnut"},
-    {"folder": "helsinki", "title": "Helsinki", "year": 2026, "group": "Kaupunkimaisema"},
-    {"folder": "kaupunki", "title": "Countryside", "title_sv": "Landsbygd", "title_en": "Countryside", "year": 2026, "group": "B&W"},
+    {"folder": "viiksitimali", "title": "Viiksitimali", "title_sv": "skäggmes.", "title_en": "bearded reedling", "year": 2026, "group": "Linnut", "cover": "Viiksitimali-3.jpg"},
+    {"folder": "sarvipollo", "title": "Sarvipöllö", "title_sv": "hornuggla", "title_en": "long-eared owl", "year": 2026, "group": "Linnut", "cover": "Sarvipöllö-2.jpg"},
     {"folder": "hippiainen", "title": "Hippiäinen", "title_sv": "Kungsfågel", "title_en": "Goldcrest", "year": 2024, "group": "Linnut"},
     {"folder": "puukiipija", "title": "Puukiipijä", "title_sv": "Trädkrypare", "title_en": "Treecreeper", "year": 2024, "group": "Linnut"},
-    {"folder": "maisema", "title": "Maisema", "title_sv": "Landskap", "title_en": "Landscape", "year": 2023, "group": "Maisemat"},
     {"folder": "pikkuvarpunen", "title": "Pikkuvarpunen", "title_sv": "Pilfink", "title_en": "Tree Sparrow", "year": 2023, "group": "Linnut"},
-    {"folder": "mustarastas", "title": "Mustarastas", "title_sv": "Koltrast", "title_en": "Blackbird", "year": 2023, "group": "Linnut"},
+    {"folder": "kaupunki", "title": "Countryside", "title_sv": "Landsbygd", "title_en": "Countryside", "year": 2026, "group": "B&W"},
+    {"folder": "mustarastas", "title": "Mustarastas", "title_sv": "Koltrast", "title_en": "Blackbird", "year": 2023, "group": "Linnut", "cover": "_A220078-Enhanced-NR-Edit.jpg"},
+    {"folder": "punatulkku", "title": "Punatulkku", "title_sv": "Domherre", "title_en": "Bullfinch", "year": 2023, "group": "Linnut"},
+    {"folder": "tilhi", "title": "Tilhi", "title_sv": "Sidensvans", "title_en": "Waxwing", "year": 2023, "group": "Linnut", "cover": "Tilhi-3.jpg"},
+    {"folder": "orava", "title": "Orava", "title_sv": "Ekorre", "title_en": "Squirrel", "year": 2023, "group": "Nisäkkäät", "cover": "_A290038-Enhanced-NR-Edit.jpg"},
+    {"folder": "helsinki", "title": "Helsinki", "year": 2026, "group": "Kaupunkimaisema"},
+    {"folder": "maisema", "title": "Maisema", "title_sv": "Landskap", "title_en": "Landscape", "year": 2023, "group": "Maisemat"},
     {"folder": "sinitiainen", "title": "Sinitiainen", "title_sv": "Blåmes", "title_en": "Blue Tit", "year": 2023, "group": "Linnut"},
     {"folder": "talitiainen", "title": "Talitiainen", "title_sv": "Talgoxe", "title_en": "Great Tit", "year": 2023, "group": "Linnut"},
-    {"folder": "tilhi", "title": "Tilhi", "title_sv": "Sidensvans", "title_en": "Waxwing", "year": 2023, "group": "Linnut"},
-    {"folder": "punatulkku", "title": "Punatulkku", "title_sv": "Domherre", "title_en": "Bullfinch", "year": 2023, "group": "Linnut"},
-    {"folder": "varpunen", "title": "Varpunen", "title_sv": "Gråsparv", "title_en": "House Sparrow", "year": 2023, "group": "Linnut"},
-    {"folder": "orava", "title": "Orava", "title_sv": "Ekorre", "title_en": "Squirrel", "year": 2023, "group": "Nisäkkäät"}
+    {"folder": "varpunen", "title": "Varpunen", "title_sv": "Gråsparv", "title_en": "House Sparrow", "year": 2023, "group": "Linnut"}
   ]
 }

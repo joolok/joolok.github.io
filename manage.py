@@ -138,6 +138,8 @@ def save(data):
             if a["group"] not in groups:
                 raise Problem(f'There is no category called "{a["group"]}".')
             row["group"] = a["group"]
+        if a.get("cover") in photo_files(folder):
+            row["cover"] = a["cover"]
         albums.append(row)
     cfg["title"] = text(new.get("title"), "The site title")
     cfg["subtitle"] = text(new.get("subtitle"), "The subtitle")

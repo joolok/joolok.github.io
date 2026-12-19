@@ -52,8 +52,11 @@ h2 { font-size: 1.4rem; line-height: 1.2; margin-bottom: 4px; }
 .photos { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 14px; }
 .photo { position: relative; }
 .photo img { display: block; height: 120px; width: auto; max-width: 240px; object-fit: cover; border-radius: 4px; background: var(--field); }
-.photo button { position: absolute; top: 4px; right: 4px; width: 32px; min-height: 32px; padding: 0; border-radius: 50%; background: #10120fd9; }
-.photo span { position: absolute; left: 6px; bottom: 6px; padding: 0 8px; border-radius: 4px; background: #10120fd9; }
+.photo { min-width: 124px; }
+.photo img { margin: 0 auto; }
+.photo .remove { position: absolute; top: 4px; right: 4px; width: 32px; min-height: 32px; padding: 0; border-radius: 50%; background: #10120fd9; }
+.photo .cover, .photo span { display: flex; justify-content: center; align-items: center; width: 100%; min-height: 34px; margin-top: 6px; padding: 2px 8px; font-size: .95rem; }
+.photo span { color: var(--crest); font-weight: 600; }
 .foot { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 14px; margin-top: 14px; }
 .foot p { flex: 1 1 200px; color: var(--muted); }
 .front { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
@@ -86,7 +89,7 @@ a { color: var(--crest); }
   </section>
   <section>
     <h2>Albums</h2>
-    <p class="hint">Drag photos onto an album, or use Add photos. Albums without photos stay hidden on the site. An album without a Swedish or English name shows the Finnish one.</p>
+    <p class="hint">Drag photos onto an album, or use Add photos. Click Set as cover under the photo you want on the album’s tile. Albums without photos stay hidden on the site. An album without a Swedish or English name shows the Finnish one.</p>
     <form class="add" id="add-album">
       <input name="name" aria-label="New album name" placeholder="New album, e.g. Närhi" maxlength="80" required>
       <button>Add album</button>
@@ -95,7 +98,7 @@ a { color: var(--crest); }
   </section>
   <section>
     <h2>Front page</h2>
-    <p class="hint">The opening photo is the first photo of the album you choose.</p>
+    <p class="hint">The opening photo is the cover of the album you choose.</p>
     <div class="front" id="front"></div>
   </section>
 </main>
@@ -225,12 +228,15 @@ function albumCard(a, i) {
         el('button', { type: 'button', className: 'icon', textContent: '↓', key: key('down'), aria: `Move ${a.title} down`, disabled: i === cfg.albums.length - 1,
           onclick: () => change((c) => move(c.albums, i, i + 1)) }))));
   if (a.photos.length) {
-    card.append(el('div', { className: 'photos' }, ...a.photos.map((name, n) => {
+    const cover = a.photos.includes(a.cover) ? a.cover : a.photos[0];
+    card.append(el('div', { className: 'photos' }, ...a.photos.map((name) => {
       const query = `album=${encodeURIComponent(a.folder)}&name=${encodeURIComponent(name)}`;
       return el('div', { className: 'photo', title: name },
         el('img', { src: `/thumb?${query}`, alt: name, loading: 'lazy' }),
-        ...(n === 0 ? [el('span', { textContent: 'Cover' })] : []),
-        el('button', { type: 'button', textContent: '✕', aria: `Remove photo ${name}`, onclick: async () => {
+        name === cover ? el('span', { textContent: '★ Cover' })
+          : el('button', { type: 'button', className: 'cover', textContent: 'Set as cover', key: key(`cover/${name}`), aria: `Use ${name} as the cover`,
+            onclick: () => change((c) => { albumIn(c, a.folder).cover = name; }) }),
+        el('button', { type: 'button', className: 'remove', textContent: '✕', aria: `Remove photo ${name}`, onclick: async () => {
           if (await ask('Remove this photo?', [p(`${name} will be moved to the “removed” folder on this Mac. It leaves the website the next time you publish.`)], 'Remove photo'))
             run('Removing…', async () => accept(await api('/api/photo/remove', { album: a.folder, name })));
         } }));

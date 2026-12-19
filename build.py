@@ -118,6 +118,8 @@ def collect(cfg):
             digest = hashlib.sha256(f.read_bytes()).hexdigest()[:10]
             try:
                 a["photos"].append(export(f"{a['slug']}-{digest}", lambda: load(f)))
+                if unicodedata.normalize("NFC", f.name) == unicodedata.normalize("NFC", a.get("cover", "")):
+                    a["cover_photo"] = a["photos"][-1]
             except OSError as e:
                 print(f"  Skipped {a['folder']}/{f.name}: {e}")
         a["empty"] = not a["photos"]
@@ -126,6 +128,7 @@ def collect(cfg):
                 continue
             a["photos"] = [export(f"{a['slug']}-placeholder",
                                   lambda: placeholder(a["slug"], a.get("group")))]
+        a.setdefault("cover_photo", a["photos"][0])     # no cover chosen: use the first photo
         print(f"  {a['title']}: " + ("placeholder" if a["empty"] else f"{len(a['photos'])} photo(s)"))
         result.append(a)
     return result
@@ -214,12 +217,12 @@ def home(cfg, albums):
     for i, a in enumerate(albums):
         wide = " wide" if i == len(albums) - 1 and len(albums) % 2 else ""
         tiles += (f'<li class="tile{wide}" data-group="{escape(a.get("group", ""))}"><a href="{a["slug"]}/">'
-                  f'<span class="frame">{picture(a["photos"][0], "", root, "(min-width: 700px) 50vw, 100vw")}</span>'
+                  f'<span class="frame">{picture(a["cover_photo"], "", root, "(min-width: 700px) 50vw, 100vw")}</span>'
                   f'<span class="label"><span class="name">{escape(a["title"])}</span>'
                   f'<span class="meta">{escape(meta(a, words))}</span></span></a></li>\n')
     side = " text-right" if cfg.get("hero_text") == "right" else ""
     return page(cfg, f"{cfg['name']} – {cfg['title']}", f"""<header class="hero{side}">
-{picture(hero["photos"][0], hero["title"], root, "100vw", eager=True)}
+{picture(hero["cover_photo"], hero["title"], root, "100vw", eager=True)}
 <div class="top"><p>{escape(cfg['name'])}</p>{switcher(cfg, root, "")}</div>
 <div class="intro">
 <h1 lang="en">{escape(cfg['title'])}</h1>
@@ -231,7 +234,7 @@ def home(cfg, albums):
 {filters}
 <ul class="albums">
 {tiles}</ul>
-</main>""", root, "", hero["photos"][0])
+</main>""", root, "", hero["cover_photo"])
 
 
 def album(cfg, albums, i):
@@ -266,7 +269,7 @@ def album(cfg, albums, i):
 <button type="button" class="prev" aria-label="{words["prev_photo"]}">←</button>
 <button type="button" class="next" aria-label="{words["next_photo"]}">→</button>
 <p class="count" aria-live="polite"></p>
-</dialog>""", root, a["slug"] + "/", a["photos"][0])
+</dialog>""", root, a["slug"] + "/", a["cover_photo"])
 
 
 def main():

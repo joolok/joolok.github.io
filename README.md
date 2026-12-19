@@ -7,7 +7,8 @@ categories, albums and photos, previewing and publishing. Anything you remove th
 Or do it by hand:
 
 1. Put photos (JPEG, PNG, TIFF or WebP) in the album folders inside `kuvat/`.
-   The first photo by file name is the album cover. A new folder becomes a new album.
+   The first photo by file name is the album cover, unless
+   you choose another on the Manage page (`cover` in `site.json`). A new folder becomes a new album.
 2. Double-click `Update site.command` to rebuild the site and preview it.
 3. Double-click `Publish site.command` to put it online. It shows the preview and asks before
    uploading. GitHub Pages serves the `docs/` folder.
