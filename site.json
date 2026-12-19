@@ -8,9 +8,10 @@
   "show_placeholders": false,
   "subtitle_sv": "Bilder från bakgården och lite från andra håll",
   "subtitle_en": "Photos from the backyard and a little beyond",
-  "groups": ["Linnut", "Nisäkkäät", "Maisemat", "B&W"],
-  "group_names": {"Linnut": {"sv": "Fåglar", "en": "Birds"}, "Nisäkkäät": {"sv": "Däggdjur", "en": "Mammals"}, "Maisemat": {"sv": "Landskap", "en": "Landscapes"}, "B&W": {"sv": "B&W", "en": "B&W"}},
+  "groups": ["Linnut", "Nisäkkäät", "Maisemat", "B&W", "Kaupunkimaisema"],
+  "group_names": {"Linnut": {"sv": "Fåglar", "en": "Birds"}, "Nisäkkäät": {"sv": "Däggdjur", "en": "Mammals"}, "Maisemat": {"sv": "Landskap", "en": "Landscapes"}, "B&W": {"sv": "B&W", "en": "B&W"}, "Kaupunkimaisema": {"sv": "stadsbild", "en": "urban landscape"}},
   "albums": [
+    {"folder": "helsinki", "title": "Helsinki", "year": 2026, "group": "Kaupunkimaisema"},
     {"folder": "kaupunki", "title": "Countryside", "title_sv": "Landsbygd", "title_en": "Countryside", "year": 2026, "group": "B&W"},
     {"folder": "hippiainen", "title": "Hippiäinen", "title_sv": "Kungsfågel", "title_en": "Goldcrest", "year": 2024, "group": "Linnut"},
     {"folder": "puukiipija", "title": "Puukiipijä", "title_sv": "Trädkrypare", "title_en": "Treecreeper", "year": 2024, "group": "Linnut"},
