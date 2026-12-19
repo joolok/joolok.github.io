@@ -12,6 +12,11 @@ Or do it by hand:
 3. Double-click `Publish site.command` to put it online. It shows the preview and asks before
    uploading. GitHub Pages serves the `docs/` folder.
 
+The site is built in Finnish (top level), Swedish (`/sv/`) and English (`/en/`). Album names are
+`title`, `title_sv` and `title_en` in `site.json`, category names are in `group_names`, and the
+subtitle is `subtitle`, `subtitle_sv` and `subtitle_en`. A missing translation shows the Finnish text.
+The small labels are in `WORDS` in `build.py`.
+
 Edit `site.json` for titles, years, album order, groups and the opening photo (`hero`, an album
 folder), and `hero_text` (`"right"` or `"left"`) to keep the title off the subject. Set `show_placeholders` to `false` to hide albums that have no photos yet.
 Everything in `docs/` is generated, so don't edit it by hand.

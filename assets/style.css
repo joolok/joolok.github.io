@@ -17,8 +17,13 @@ h1 { font-weight: 700; letter-spacing: -.025em; line-height: 1.02; text-wrap: ba
 .hero { position: relative; height: 92vh; height: 92svh; min-height: 420px; overflow: hidden; display: flex; flex-direction: column; justify-content: space-between; padding: var(--edge); }
 .hero > img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
 .hero::after { content: ""; position: absolute; inset: 0; background: linear-gradient(#10120f99, #10120f00 28%, #10120f00 40%, #10120fd9 85%, var(--bg)); }
-.owner, .intro { position: relative; z-index: 1; }
-.owner { font-weight: 600; }
+.top, .intro { position: relative; z-index: 1; }
+.top { display: flex; justify-content: space-between; align-items: center; font-weight: 600; }
+.langs { display: flex; gap: 2px; margin-right: -8px; font-weight: 400; }
+.langs a { padding: 10px 8px; color: var(--muted); }
+.hero .langs a { color: var(--text); }
+.langs a:hover { color: var(--crest); }
+.langs [aria-current] { color: var(--text); text-decoration: underline var(--crest) 2px; text-underline-offset: 6px; }
 .intro h1 { font-size: clamp(2.5rem, 7.4vw, 6.75rem); max-width: min(100%, 13ch); }
 .intro p { margin-top: 1.1rem; font-size: clamp(1rem, 1.5vw, 1.25rem); }
 @media (min-width: 900px) {
@@ -48,11 +53,11 @@ main { padding: clamp(28px, 4vw, 56px) var(--edge); }
   .wide .frame { aspect-ratio: 16 / 9; }
 }
 
-.bar { display: flex; justify-content: space-between; gap: 20px; padding: 12px var(--edge); }
-.bar a { padding: 10px 0; }
-.bar a:first-child { font-weight: 600; }
-.bar a + a { color: var(--muted); }
-.bar a:hover, .pager a:hover { color: var(--crest); }
+.bar { display: flex; align-items: center; gap: clamp(10px, 3vw, 28px); padding: 12px var(--edge); }
+.bar > a { padding: 10px 0; }
+.bar > a:first-child { font-weight: 600; margin-right: auto; }
+.bar > a + a { color: var(--muted); }
+.bar > a:hover, .pager a:hover { color: var(--crest); }
 .heading { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: baseline; gap: 6px 24px; margin-bottom: clamp(20px, 3vw, 40px); }
 .heading h1 { font-size: clamp(2.25rem, 5.5vw, 4.75rem); overflow-wrap: anywhere; }
 

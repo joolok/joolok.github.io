@@ -7,7 +7,7 @@ from urllib.parse import parse_qs, unquote, urlsplit
 
 from PIL import Image, ImageOps
 
-from build import OUT, PHOTOS, ROOT, TYPES, slugify
+from build import OUT, PHOTOS, RESERVED, ROOT, TYPES, slugify
 
 PORT = int(os.environ.get("PORTFOLIO_PORT", "8130"))
 CONFIG = ROOT / "site.json"
@@ -89,6 +89,16 @@ def text(value, what, limit=200):
     return value[:limit]
 
 
+def translations(value, limit):
+    """Swedish and English texts; empty ones are left out, so the site shows the Finnish text."""
+    found = {}
+    for lang in ("sv", "en"):
+        translated = nfc(str((value or {}).get(lang) or "")).strip()[:limit]
+        if translated:
+            found[lang] = translated
+    return found
+
+
 def save(data):
     cfg, version = read_config()
     if data.get("version") != version:
@@ -105,16 +115,18 @@ def save(data):
         if not folder:                                # a new album: name the folder after it
             folder = base = slugify(title) or "albumi"
             n = 2
-            taken = {slugify(f) for f in existing} | slugs | {"img", "assets"}
+            taken = {slugify(f) for f in existing} | slugs | RESERVED
             while folder in taken:
                 folder, n = f"{base}-{n}", n + 1
         elif folder not in existing:
             raise Problem("That album no longer exists. Reload the page.", 409)
         slug = slugify(folder)
-        if not slug or slug in slugs:
-            raise Problem(f'The folder name "{folder}" clashes with another album. Rename the folder.')
+        if not slug or slug in slugs or slug in RESERVED:
+            raise Problem(f'The folder name "{folder}" is reserved or clashes with another album. Rename the folder.')
         slugs.add(slug)
         row = {"folder": folder, "title": title}
+        names = translations({lang: a.get(f"title_{lang}") for lang in ("sv", "en")}, 80)
+        row.update({f"title_{lang}": name for lang, name in names.items()})
         if a.get("year") not in (None, ""):
             try:
                 row["year"] = int(a["year"])
@@ -131,7 +143,16 @@ def save(data):
     cfg["subtitle"] = text(new.get("subtitle"), "The subtitle")
     cfg["hero"] = new["hero"] if new.get("hero") in {a["folder"] for a in albums} else cfg.get("hero", "")
     cfg["hero_text"] = "right" if new.get("hero_text") == "right" else "left"
-    cfg["groups"], cfg["albums"] = groups, albums
+    for lang in ("sv", "en"):
+        cfg.pop(f"subtitle_{lang}", None)
+    subtitles = translations({lang: new.get(f"subtitle_{lang}") for lang in ("sv", "en")}, 200)
+    cfg.update({f"subtitle_{lang}": value for lang, value in subtitles.items()})
+    names = {nfc(str(g)).strip(): translations(v, 40) for g, v in (new.get("group_names") or {}).items()}
+    for key in ("groups", "group_names", "albums"):      # keep the long lists last in the file
+        cfg.pop(key, None)
+    cfg["groups"] = groups
+    cfg["group_names"] = {g: names[g] for g in groups if names.get(g)}
+    cfg["albums"] = albums
     for a in albums:
         (PHOTOS / a["folder"]).mkdir(parents=True, exist_ok=True)
     write_config(cfg)

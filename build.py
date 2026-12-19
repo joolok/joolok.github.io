@@ -10,9 +10,28 @@ PHOTOS, OUT = ROOT / "kuvat", ROOT / "docs"
 IMG = OUT / "img"
 WIDTHS = (640, 1280, 2400)   # longest side, in pixels
 TYPES = {".jpg", ".jpeg", ".png", ".tif", ".tiff", ".webp"}
+RESERVED = {"img", "assets", "sv", "en"}   # folder names the site needs for itself
 used = set()
 VERSION = hashlib.sha256(b"".join(
     p.read_bytes() for p in sorted((ROOT / "assets").iterdir()) if p.is_file())).hexdigest()[:8]
+
+
+# Finnish lives at the top of the site, the others in their own folders.
+LANGS = {"fi": "Suomi", "sv": "Svenska", "en": "English"}
+WORDS = {
+    "fi": {"soon": "Kuva tulossa", "filter": "Rajaa albumeja", "all": "Kaikki", "albums": "Albumit",
+           "photo": "kuva", "others": "Muut albumit", "prev": "Edellinen", "next": "Seuraava",
+           "all_albums": "Kaikki albumit", "close": "Sulje", "prev_photo": "Edellinen kuva",
+           "next_photo": "Seuraava kuva", "language": "Kieli"},
+    "sv": {"soon": "Bild kommer", "filter": "Filtrera album", "all": "Alla", "albums": "Album",
+           "photo": "bild", "others": "Andra album", "prev": "Föregående", "next": "Nästa",
+           "all_albums": "Alla album", "close": "Stäng", "prev_photo": "Föregående bild",
+           "next_photo": "Nästa bild", "language": "Språk"},
+    "en": {"soon": "Photo coming soon", "filter": "Filter albums", "all": "All", "albums": "Albums",
+           "photo": "photo", "others": "Other albums", "prev": "Previous", "next": "Next",
+           "all_albums": "All albums", "close": "Close", "prev_photo": "Previous photo",
+           "next_photo": "Next photo", "language": "Language"},
+}
 
 
 def slugify(text):
@@ -85,7 +104,7 @@ def collect(cfg):
     result, slugs = [], set()
     for a in albums:
         a["slug"] = slugify(a["folder"])
-        if not a["slug"] or a["slug"] in slugs or a["slug"] in {"img", "assets"}:
+        if not a["slug"] or a["slug"] in slugs or a["slug"] in RESERVED:
             sys.exit(f'Folder name "{a["folder"]}" cannot be used or clashes with another. Rename it.')
         slugs.add(a["slug"])
         folder, a["photos"] = PHOTOS / a["folder"], []
@@ -120,16 +139,42 @@ def picture(sizes, alt, up, display, eager=False):
             f'width="{w}" height="{h}" alt="{escape(alt)}" {how} decoding="async">')
 
 
-def page(cfg, title, body, up, path, share):
+def localise(cfg, albums, lang):
+    """The same site with names in one language; a missing translation falls back to Finnish."""
+    names = cfg.get("group_names", {})
+    cfg = {**cfg, "lang": lang, "subtitle": cfg.get(f"subtitle_{lang}") or cfg["subtitle"],
+           "group_label": {g: names.get(g, {}).get(lang) or g for g in cfg["groups"]}}
+    return cfg, [{**a, "title": a.get(f"title_{lang}") or a["title"]} for a in albums]
+
+
+def folder_of(lang):
+    return "" if lang == "fi" else lang + "/"
+
+
+def switcher(cfg, root, path):
+    links = ""
+    for lang, name in LANGS.items():
+        current = ' aria-current="true"' if lang == cfg["lang"] else ""
+        links += (f'<a href="{root + folder_of(lang) + path or "./"}" lang="{lang}" hreflang="{lang}" '
+                  f'aria-label="{name}"{current}>{lang.upper()}</a>')
+    return f'<nav class="langs" aria-label="{WORDS[cfg["lang"]]["language"]}">{links}</nav>'
+
+
+def page(cfg, title, body, root, path, share):
+    """root leads to the top of the site; path is the page's address within its language."""
     url = cfg.get("url", "").rstrip("/")
     social = ""
     if url:
-        social = (f'<link rel="canonical" href="{escape(url)}/{path}">\n'
-                  f'<meta property="og:url" content="{escape(url)}/{path}">\n'
+        here = f"{url}/{folder_of(cfg['lang'])}{path}"
+        others = "".join(f'<link rel="alternate" hreflang="{lang}" href="{escape(f"{url}/{folder_of(lang)}{path}")}">\n'
+                         for lang in LANGS)
+        social = (f'<link rel="canonical" href="{escape(here)}">\n{others}'
+                  f'<link rel="alternate" hreflang="x-default" href="{escape(f"{url}/{path}")}">\n'
+                  f'<meta property="og:url" content="{escape(here)}">\n'
                   f'<meta property="og:image" content="{escape(url)}/img/{share[min(1, len(share)-1)][0]}">\n'
                   '<meta name="twitter:card" content="summary_large_image">')
     return f"""<!DOCTYPE html>
-<html lang="fi">
+<html lang="{cfg['lang']}">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -139,9 +184,9 @@ def page(cfg, title, body, up, path, share):
 <meta property="og:type" content="website">
 {social}
 <meta name="theme-color" content="#10120f">
-<link rel="icon" href="{up}assets/icon.svg" type="image/svg+xml">
-<link rel="stylesheet" href="{up}assets/style.css?v={VERSION}">
-<script src="{up}assets/site.js?v={VERSION}" defer></script>
+<link rel="icon" href="{root}assets/icon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="{root}assets/style.css?v={VERSION}">
+<script src="{root}assets/site.js?v={VERSION}" defer></script>
 </head>
 <body>
 {body}
@@ -151,75 +196,77 @@ def page(cfg, title, body, up, path, share):
 """
 
 
-def meta(a):
-    note = "Kuva tulossa" if a["empty"] else ""
+def meta(a, words):
+    note = words["soon"] if a["empty"] else ""
     return " · ".join(str(x) for x in (a.get("year"), note) if x)
 
 
 def home(cfg, albums):
+    words, root = WORDS[cfg["lang"]], "" if cfg["lang"] == "fi" else "../"
     hero = next((a for a in albums if a["folder"] == cfg.get("hero")), albums[0])
     groups = [g for g in cfg["groups"] if any(a.get("group") == g for a in albums)]
-    buttons = "".join(f'<button type="button" data-filter="{escape(g)}" aria-pressed="false">{escape(g)}</button>'
+    buttons = "".join(f'<button type="button" data-filter="{escape(g)}" aria-pressed="false">{escape(cfg["group_label"][g])}</button>'
                       for g in groups)
-    filters = (f'<div class="filters" role="group" aria-label="Rajaa albumeja" hidden>'
-               f'<button type="button" data-filter="" aria-pressed="true">Kaikki</button>{buttons}</div>'
+    filters = (f'<div class="filters" role="group" aria-label="{words["filter"]}" hidden>'
+               f'<button type="button" data-filter="" aria-pressed="true">{words["all"]}</button>{buttons}</div>'
                if len(groups) > 1 else "")
     tiles = ""
     for i, a in enumerate(albums):
         wide = " wide" if i == len(albums) - 1 and len(albums) % 2 else ""
         tiles += (f'<li class="tile{wide}" data-group="{escape(a.get("group", ""))}"><a href="{a["slug"]}/">'
-                  f'<span class="frame">{picture(a["photos"][0], "", "", "(min-width: 700px) 50vw, 100vw")}</span>'
+                  f'<span class="frame">{picture(a["photos"][0], "", root, "(min-width: 700px) 50vw, 100vw")}</span>'
                   f'<span class="label"><span class="name">{escape(a["title"])}</span>'
-                  f'<span class="meta">{escape(meta(a))}</span></span></a></li>\n')
+                  f'<span class="meta">{escape(meta(a, words))}</span></span></a></li>\n')
     side = " text-right" if cfg.get("hero_text") == "right" else ""
     return page(cfg, f"{cfg['name']} – {cfg['title']}", f"""<header class="hero{side}">
-{picture(hero["photos"][0], hero["title"], "", "100vw", eager=True)}
-<p class="owner">{escape(cfg['name'])}</p>
+{picture(hero["photos"][0], hero["title"], root, "100vw", eager=True)}
+<div class="top"><p>{escape(cfg['name'])}</p>{switcher(cfg, root, "")}</div>
 <div class="intro">
 <h1 lang="en">{escape(cfg['title'])}</h1>
 <p>{escape(cfg['subtitle'])}</p>
 </div>
 </header>
 <main id="albumit">
-<h2 class="sr">Albumit</h2>
+<h2 class="sr">{words["albums"]}</h2>
 {filters}
 <ul class="albums">
 {tiles}</ul>
-</main>""", "", "", hero["photos"][0])
+</main>""", root, "", hero["photos"][0])
 
 
 def album(cfg, albums, i):
-    a = albums[i]
+    a, words = albums[i], WORDS[cfg["lang"]]
+    root = "../" if cfg["lang"] == "fi" else "../../"
     shots = ""
     for n, sizes in enumerate(a["photos"], 1):
         big, w, h = sizes[-1]
-        alt = a["title"] if len(a["photos"]) == 1 else f'{a["title"]}, kuva {n}/{len(a["photos"])}'
+        alt = a["title"] if len(a["photos"]) == 1 else f'{a["title"]}, {words["photo"]} {n}/{len(a["photos"])}'
         display = "96vw" if len(a["photos"]) == 1 else "(min-width: 700px) 60vw, 100vw"
-        shots += (f'<a class="shot" href="../img/{big}" style="--r:{w / h:.4f}">'
-                  f'{picture(sizes, alt, "../", display, eager=n == 1)}</a>\n')
+        shots += (f'<a class="shot" href="{root}img/{big}" style="--r:{w / h:.4f}">'
+                  f'{picture(sizes, alt, root, display, eager=n == 1)}</a>\n')
     nav = ""
     if len(albums) > 1:
         prev, nxt = albums[i - 1], albums[(i + 1) % len(albums)]
-        nav = (f'<nav class="pager" aria-label="Muut albumit">'
-               f'<a href="../{prev["slug"]}/" rel="prev"><span>Edellinen</span>{escape(prev["title"])}</a>'
-               f'<a href="../{nxt["slug"]}/" rel="next"><span>Seuraava</span>{escape(nxt["title"])}</a></nav>')
+        nav = (f'<nav class="pager" aria-label="{words["others"]}">'
+               f'<a href="../{prev["slug"]}/" rel="prev"><span>{words["prev"]}</span>{escape(prev["title"])}</a>'
+               f'<a href="../{nxt["slug"]}/" rel="next"><span>{words["next"]}</span>{escape(nxt["title"])}</a></nav>')
     single = " single" if len(a["photos"]) == 1 else ""
     return page(cfg, f"{a['title']} – {cfg['name']}", f"""<header class="bar">
-<a href="../">{escape(cfg['name'])}</a><a href="../#albumit">Kaikki albumit</a>
+<a href="../">{escape(cfg['name'])}</a><a href="../#albumit">{words["all_albums"]}</a>{switcher(cfg, root, a["slug"] + "/")}
 </header>
 <main>
-<div class="heading"><h1>{escape(a['title'])}</h1><p>{escape(meta(a))}</p></div>
+<div class="heading"><h1>{escape(a['title'])}</h1><p>{escape(meta(a, words))}</p></div>
 <div class="gallery{single}">
 {shots}</div>
 {nav}
 </main>
 <dialog class="viewer" aria-label="{escape(a['title'])}">
 <img alt="">
-<button type="button" class="close" aria-label="Sulje">✕</button>
-<button type="button" class="prev" aria-label="Edellinen kuva">←</button>
-<button type="button" class="next" aria-label="Seuraava kuva">→</button>
+<button type="button" class="close" aria-label="{words["close"]}">✕</button>
+<button type="button" class="prev" aria-label="{words["prev_photo"]}">←</button>
+<button type="button" class="next" aria-label="{words["next_photo"]}">→</button>
 <p class="count" aria-live="polite"></p>
-</dialog>""", "../", a["slug"] + "/", a["photos"][0])
+</dialog>""", root, a["slug"] + "/", a["photos"][0])
 
 
 def main():
@@ -231,19 +278,24 @@ def main():
         sys.exit("No albums to show. Add photos to a folder inside kuvat/.")
     shutil.copytree(ROOT / "assets", OUT / "assets", dirs_exist_ok=True)
     (OUT / ".nojekyll").touch()
-    (OUT / "index.html").write_text(home(cfg, albums), encoding="utf-8")
-    for i, a in enumerate(albums):
-        (OUT / a["slug"]).mkdir(exist_ok=True)
-        (OUT / a["slug"] / "index.html").write_text(album(cfg, albums, i), encoding="utf-8")
+    for lang in LANGS:
+        base = OUT / folder_of(lang)
+        base.mkdir(exist_ok=True)
+        local, named = localise(cfg, albums, lang)
+        (base / "index.html").write_text(home(local, named), encoding="utf-8")
+        for i, a in enumerate(named):
+            (base / a["slug"]).mkdir(exist_ok=True)
+            (base / a["slug"] / "index.html").write_text(album(local, named, i), encoding="utf-8")
     # Clear out images and pages that no longer belong to the site (docs/ is all generated)
     for f in IMG.iterdir():
         if f.name not in used:
             f.unlink()
-    keep = {a["slug"] for a in albums} | {"img", "assets"}
-    for d in OUT.iterdir():
-        if d.is_dir() and d.name not in keep and [x.name for x in d.iterdir()] == ["index.html"]:
-            shutil.rmtree(d)
-    print(f"Done: {len(albums)} albums in docs/")
+    keep = {a["slug"] for a in albums} | RESERVED
+    for lang in LANGS:
+        for d in (OUT / folder_of(lang)).iterdir():
+            if d.is_dir() and d.name not in keep and [x.name for x in d.iterdir()] == ["index.html"]:
+                shutil.rmtree(d)
+    print(f"Done: {len(albums)} albums in {len(LANGS)} languages, in docs/")
 
 
 if __name__ == "__main__":
