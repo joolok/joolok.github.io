@@ -1,0 +1,13 @@
+# Photo portfolio
+
+1. Put photos (JPEG, PNG, TIFF or WebP) in the album folders inside `kuvat/`.
+   The first photo by file name is the album cover. A new folder becomes a new album.
+2. Double-click `Update site.command` to rebuild the site and preview it.
+3. Commit and push. GitHub Pages serves the `docs/` folder.
+
+Edit `site.json` for titles, years, album order, groups and the opening photo (`hero`, an album
+folder), and `hero_text` (`"right"` or `"left"`) to keep the title off the subject. Set `show_placeholders` to `false` to hide albums that have no photos yet.
+Everything in `docs/` is generated, so don't edit it by hand.
+
+Originals in `kuvat/` are never uploaded: keep your own backup of them.
+Web copies are at most 2400 px, with location and camera data removed.

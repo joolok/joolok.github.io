@@ -1,0 +1,5 @@
+# Original photos never go to GitHub
+kuvat/
+.venv/
+.DS_Store
+__pycache__/
