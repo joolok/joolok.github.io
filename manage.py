@@ -8,7 +8,7 @@ from urllib.parse import parse_qs, unquote, urlencode, urlsplit
 
 from PIL import Image, ImageOps
 
-from build import OUT, PHOTOS, RESERVED, ROOT, TYPES, slugify
+from build import OUT, PHOTOS, PORTRAIT, RESERVED, ROOT, TYPES, portrait_file, slugify
 
 PORT = int(os.environ.get("PORTFOLIO_PORT", "8130"))
 CONFIG = ROOT / "site.json"
@@ -72,7 +72,9 @@ def all_albums(cfg):
 def state():
     cfg, version = read_config()
     albums = [{**a, "photos": photo_files(a["folder"])} for a in all_albums(cfg)]
-    return {"version": version, "config": {**cfg, "albums": albums}}
+    picture = portrait_file()
+    stamp = picture.stat().st_mtime_ns if picture else 0      # lets the browser notice a new picture
+    return {"version": version, "portrait": str(stamp) if picture else "", "config": {**cfg, "albums": albums}}
 
 
 def find_album(folder):
@@ -221,6 +223,9 @@ def save(data):
         cfg.pop(f"subtitle_{lang}", None)
     subtitles = translations({lang: new.get(f"subtitle_{lang}") for lang in ("sv", "en")}, 200)
     cfg.update({f"subtitle_{lang}": value for lang, value in subtitles.items()})
+    about = {key: nfc(str((new.get("about") or {}).get(key) or "")).strip()[:limit]
+             for key, limit in (("fi", 2000), ("sv", 2000), ("en", 2000), ("gear", 200))}
+    cfg["about"] = {key: value for key, value in about.items() if value}
     names = {nfc(str(g)).strip(): translations(v, 40) for g, v in (new.get("group_names") or {}).items()}
     for key in ("groups", "group_names", "albums"):      # keep the long lists last in the file
         cfg.pop(key, None)
@@ -270,8 +275,8 @@ def remove_photo(data):
     return state()
 
 
-def add_photo(folder, name, body):
-    album = find_album(folder)
+def check_photo(name, body):
+    """Returns a safe file name, or says why the file can't be used."""
     name = nfc(name).replace("\\", "/").split("/")[-1].strip().lstrip(".")
     stem, suffix = Path(name).stem, Path(name).suffix
     if not stem or suffix.lower() not in TYPES:
@@ -281,6 +286,24 @@ def add_photo(folder, name, body):
             im.verify()
     except Exception:
         raise Problem(f"{name}: this file isn't a readable photo.")
+    return name
+
+
+def set_portrait(name, body):
+    name = check_photo(name, body)
+    PORTRAIT.mkdir(exist_ok=True)
+    temp = PORTRAIT / ".new.part"
+    temp.write_bytes(body)
+    while old := portrait_file():
+        set_aside(old)
+    temp.replace(PORTRAIT / f"portrait{Path(name).suffix.lower()}")
+    return state()
+
+
+def add_photo(folder, name, body):
+    album = find_album(folder)
+    name = check_photo(name, body)
+    stem, suffix = Path(name).stem, Path(name).suffix
     path = PHOTOS / album["folder"]
     path.mkdir(parents=True, exist_ok=True)
     target, n = path / name, 2
@@ -297,8 +320,7 @@ def add_photo(folder, name, body):
 thumbs = {}
 
 
-def thumbnail(folder, name):
-    path = photo_path(folder, name)
+def thumbnail(path):
     stat = path.stat()
     key = (str(path), stat.st_mtime_ns, stat.st_size)
     if key not in thumbs:
@@ -398,7 +420,11 @@ class Handler(BaseHTTPRequestHandler):
         elif url.path == "/api/publish":
             self.send_json(publishing)
         elif url.path == "/thumb":
-            self.send(200, thumbnail(query.get("album"), query.get("name")), "image/jpeg")
+            self.send(200, thumbnail(photo_path(query.get("album"), query.get("name"))), "image/jpeg")
+        elif url.path == "/portrait":
+            if not portrait_file():
+                raise Problem("There is no picture yet.", 404)
+            self.send(200, thumbnail(portrait_file()), "image/jpeg")
         elif url.path.startswith("/preview/"):
             path = (OUT / unquote(url.path[len("/preview/"):])).resolve()
             if path.is_dir():
@@ -425,6 +451,9 @@ class Handler(BaseHTTPRequestHandler):
             if url.path == "/api/photo":
                 query = {k: v[0] for k, v in parse_qs(url.query).items()}
                 result = add_photo(query.get("album"), query.get("name", ""), body)
+            elif url.path == "/api/portrait":
+                query = {k: v[0] for k, v in parse_qs(url.query).items()}
+                result = set_portrait(query.get("name", ""), body)
             elif url.path in ACTIONS:
                 result = ACTIONS[url.path](json.loads(body or b"{}"))
             else:

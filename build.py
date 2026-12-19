@@ -8,6 +8,7 @@ from PIL import Image, ImageCms, ImageDraw, ImageFilter, ImageOps
 
 ROOT = Path(__file__).resolve().parent
 PHOTOS, OUT = ROOT / "kuvat", ROOT / "docs"
+PORTRAIT = ROOT / "minusta"   # holds the one picture for the "about me" section
 IMG = OUT / "img"
 WIDTHS = (640, 1280, 2400)   # longest side, in pixels
 TYPES = {".jpg", ".jpeg", ".png", ".tif", ".tiff", ".webp"}
@@ -24,17 +25,20 @@ WORDS = {
            "photo": "kuva", "others": "Muut albumit", "prev": "Edellinen", "next": "Seuraava",
            "all_albums": "Kaikki albumit", "close": "Sulje", "prev_photo": "Edellinen kuva",
            "next_photo": "Seuraava kuva", "language": "Kieli",
-           "about": "Tietoa lajista", "source": "Lähde", "based": "Perustuu Wikipedian artikkeliin"},
+           "about": "Tietoa lajista", "source": "Lähde", "based": "Perustuu Wikipedian artikkeliin",
+           "me": "Minusta"},
     "sv": {"soon": "Bild kommer", "filter": "Filtrera album", "all": "Alla", "albums": "Album",
            "photo": "bild", "others": "Andra album", "prev": "Föregående", "next": "Nästa",
            "all_albums": "Alla album", "close": "Stäng", "prev_photo": "Föregående bild",
            "next_photo": "Nästa bild", "language": "Språk",
-           "about": "Om arten", "source": "Källa", "based": "Baserat på Wikipedia-artikeln"},
+           "about": "Om arten", "source": "Källa", "based": "Baserat på Wikipedia-artikeln",
+           "me": "Om mig"},
     "en": {"soon": "Photo coming soon", "filter": "Filter albums", "all": "All", "albums": "Albums",
            "photo": "photo", "others": "Other albums", "prev": "Previous", "next": "Next",
            "all_albums": "All albums", "close": "Close", "prev_photo": "Previous photo",
            "next_photo": "Next photo", "language": "Language",
-           "about": "About the species", "source": "Source", "based": "Based on the Wikipedia article"},
+           "about": "About the species", "source": "Source", "based": "Based on the Wikipedia article",
+           "me": "About me"},
 }
 
 
@@ -138,6 +142,26 @@ def collect(cfg):
     return result
 
 
+def portrait_file():
+    if not PORTRAIT.is_dir():
+        return None
+    return next((f for f in sorted(PORTRAIT.iterdir())
+                 if not f.name.startswith(".") and f.suffix.lower() in TYPES), None)
+
+
+def portrait():
+    """The small picture of the photographer, cropped to 4:5 and never larger than needed."""
+    f = portrait_file()
+    if not f:
+        return None
+    digest = hashlib.sha256(f.read_bytes()).hexdigest()[:10]
+    try:
+        return export(f"minusta-{digest}", lambda: ImageOps.fit(
+            load(f), (640, 800), Image.Resampling.LANCZOS, centering=(.5, .4)))
+    except OSError as e:
+        print(f"  Skipped minusta/{f.name}: {e}")
+
+
 def picture(sizes, alt, up, display, eager=False):
     srcset = ", ".join(f"{up}img/{n} {w}w" for n, w, _ in sizes)
     n, w, h = sizes[min(1, len(sizes) - 1)]
@@ -217,6 +241,17 @@ def group_anchor(g):
     return "kategoria-" + (slugify(g) or hashlib.sha256(g.encode()).hexdigest()[:6])
 
 
+def about_me(cfg, root):
+    """Shown under the albums, only in languages that have a text."""
+    about = cfg.get("about", {})
+    if not about.get(cfg["lang"]):
+        return ""
+    photo = picture(cfg["portrait"], cfg["name"], root, "240px") if cfg.get("portrait") else ""
+    gear = f'<p class="gear">{escape(about["gear"])}</p>' if about.get("gear") else ""
+    return (f'<section class="me" id="minusta">{photo}<div><h2>{WORDS[cfg["lang"]]["me"]}</h2>'
+            f'<p>{escape(about[cfg["lang"]])}</p>{gear}</div></section>')
+
+
 def home(cfg, albums):
     words, root = WORDS[cfg["lang"]], "" if cfg["lang"] == "fi" else "../"
     hero = next((a for a in albums if a["folder"] == cfg.get("hero")), albums[0])
@@ -233,10 +268,12 @@ def home(cfg, albums):
                   f'<span class="frame">{picture(a["cover_photo"], "", root, "(min-width: 700px) 50vw, 100vw")}</span>'
                   f'<span class="label"><span class="name">{escape(a["title"])}</span>'
                   f'<span class="meta">{escape(meta(a, words))}</span></span></a></li>\n')
+    me = about_me(cfg, root)
+    me_link = f'<a href="#minusta">{words["me"]}</a>' if me else ""
     side = " text-right" if cfg.get("hero_text") == "right" else ""
     return page(cfg, f"{cfg['name']} – {cfg['title']}", f"""<header class="hero{side}">
 {picture(hero["cover_photo"], hero["title"], root, "100vw", eager=True)}
-<div class="top"><p>{escape(cfg['name'])}</p>{switcher(cfg, root, "")}</div>
+<div class="top"><p>{escape(cfg['name'])}</p>{me_link}{switcher(cfg, root, "")}</div>
 <div class="intro">
 <h1 lang="en">{escape(cfg['title'])}</h1>
 <p>{escape(cfg['subtitle'])}</p>
@@ -247,6 +284,7 @@ def home(cfg, albums):
 {filters}
 <ul class="albums">
 {tiles}</ul>
+{me}
 </main>""", root, "", hero["cover_photo"])
 
 
@@ -319,6 +357,7 @@ def main():
     albums = collect(cfg)
     if not albums:
         sys.exit("No albums to show. Add photos to a folder inside kuvat/.")
+    cfg["portrait"] = portrait()
     shutil.copytree(ROOT / "assets", OUT / "assets", dirs_exist_ok=True)
     (OUT / ".nojekyll").touch()
     for lang in LANGS:
