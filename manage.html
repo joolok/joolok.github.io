@@ -279,7 +279,6 @@ function albumCard(a, i) {
       el('label', {}, 'Finnish name', el('input', { key: key('title'), value: a.title, maxLength: 80, onchange: set('title') })),
       ...OTHERS.map(([lang, label]) => el('label', {}, `${label} name`, el('input', { key: key(lang), value: a[`title_${lang}`] ?? '', lang,
         placeholder: a.title, maxLength: 80, onchange: set(`title_${lang}`) }))),
-      el('label', {}, 'Year', el('input', { key: key('year'), value: a.year ?? '', inputMode: 'numeric', maxLength: 4, onchange: set('year') })),
       el('label', {}, 'Category', group),
       el('div', { className: 'moves' },
         el('button', { type: 'button', className: 'icon', textContent: '↑', key: key('up'), aria: `Move ${a.title} up`, disabled: i === 0,
@@ -403,7 +402,7 @@ $('#add-album').onsubmit = (e) => {
   const title = e.target.name.value.trim();
   if (!title) return;
   e.target.reset();
-  change((c) => { c.albums.unshift({ title, year: new Date().getFullYear() }); });
+  change((c) => { c.albums.unshift({ title }); });
 };
 
 $('#preview').onclick = () => {

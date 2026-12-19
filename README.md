@@ -20,7 +20,7 @@ The “about me” texts are in `about`, and its picture is the one file in `min
 Species texts are in each album's `info`, and show only in the languages that have a text.
 The small labels are in `WORDS` in `build.py`.
 
-Edit `site.json` for titles, years, album order, groups and the opening photo (`hero`, an album
+Edit `site.json` for titles, album order, groups and the opening photo (`hero`, an album
 folder), and `hero_text` (`"right"` or `"left"`) to keep the title off the subject. Set `show_placeholders` to `false` to hide albums that have no photos yet.
 Everything in `docs/` is generated, so don't edit it by hand.
 

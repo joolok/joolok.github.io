@@ -227,9 +227,9 @@ def page(cfg, title, body, root, path, share):
 """
 
 
-def meta(a, words):
-    note = words["soon"] if a["empty"] else ""
-    return " · ".join(str(x) for x in (a.get("year"), note) if x)
+def note(a, words, tag):
+    """Only albums still waiting for photos get a note beside their name."""
+    return f'<{tag} class="meta">{words["soon"]}</{tag}>' if a["empty"] else ""
 
 
 def used_groups(cfg, albums):
@@ -267,7 +267,7 @@ def home(cfg, albums):
         tiles += (f'<li class="tile{wide}" data-group="{escape(a.get("group", ""))}"><a href="{a["slug"]}/">'
                   f'<span class="frame">{picture(a["cover_photo"], "", root, "(min-width: 700px) 50vw, 100vw")}</span>'
                   f'<span class="label"><span class="name">{escape(a["title"])}</span>'
-                  f'<span class="meta">{escape(meta(a, words))}</span></span></a></li>\n')
+                  f'{note(a, words, "span")}</span></a></li>\n')
     me = about_me(cfg, root)
     me_link = f'<a href="#minusta">{words["me"]}</a>' if me else ""
     side = " text-right" if cfg.get("hero_text") == "right" else ""
@@ -335,7 +335,7 @@ def album(cfg, albums, i):
 </header>
 <main>
 {back}
-<div class="heading"><h1>{escape(a['title'])}</h1><p>{escape(meta(a, words))}</p></div>
+<div class="heading"><h1>{escape(a['title'])}</h1>{note(a, words, "p")}</div>
 <div class="gallery{single}">
 {shots}</div>
 {species(cfg, a)}

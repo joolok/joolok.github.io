@@ -49,7 +49,7 @@ main { padding: clamp(28px, 4vw, 56px) var(--edge); }
 .tile a:hover img { transform: scale(1.025); }
 .label { display: flex; justify-content: space-between; align-items: baseline; gap: 16px; padding-top: 12px; }
 .name { font-size: clamp(1.15rem, 1.7vw, 1.5rem); font-weight: 600; letter-spacing: -.01em; }
-.meta, .heading p { color: var(--muted); font-variant-numeric: tabular-nums; }
+.meta { color: var(--muted); }
 @media (min-width: 700px) {
   .albums { grid-template-columns: 1fr 1fr; }
   .wide { grid-column: 1 / -1; }
