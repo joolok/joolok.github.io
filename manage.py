@@ -1,9 +1,10 @@
 #!/usr/bin/env python3
 """Local page for managing the portfolio. It only answers to this computer."""
-import hashlib, io, json, mimetypes, os, shutil, subprocess, sys, threading, time, unicodedata
+import hashlib, io, json, mimetypes, os, re, shutil, subprocess, sys, threading, time, unicodedata
+import urllib.error, urllib.request
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
-from urllib.parse import parse_qs, unquote, urlsplit
+from urllib.parse import parse_qs, unquote, urlencode, urlsplit
 
 from PIL import Image, ImageOps
 
@@ -99,6 +100,74 @@ def translations(value, limit):
     return found
 
 
+def species_info(value):
+    """Scientific name, and for each language a short text and the page it is based on."""
+    info = {}
+    latin = nfc(str((value or {}).get("latin") or "")).strip()[:80]
+    if latin:
+        info["latin"] = latin
+    for lang in ("fi", "sv", "en"):
+        given = (value or {}).get(lang) or {}
+        entry = {"text": nfc(str(given.get("text") or "")).strip()[:1500],
+                 "url": str(given.get("url") or "").strip()[:500]}
+        if entry["url"] and not re.fullmatch(r"https://[^\s/]+\S*", entry["url"]):
+            raise Problem("A source link must start with https://")
+        entry = {k: v for k, v in entry.items() if v}
+        if entry:
+            info[lang] = entry
+    return info
+
+
+def wikipedia(lang, title):
+    query = urlencode({"action": "query", "format": "json", "redirects": 1, "titles": title, "explaintext": 1,
+                       "prop": "extracts|langlinks|info|pageprops", "ppprop": "disambiguation",
+                       "inprop": "url", "lllimit": 500})
+    request = urllib.request.Request(f"https://{lang}.wikipedia.org/w/api.php?{query}",
+                                     headers={"User-Agent": "photo-portfolio-manager/1.0"})
+    try:
+        with urllib.request.urlopen(request, timeout=15) as response:
+            page = next(iter(json.load(response)["query"]["pages"].values()))
+    except urllib.error.HTTPError as e:
+        raise Problem("Wikipedia is busy. Wait a minute and try again." if e.code == 429
+                      else f"Wikipedia answered with an error ({e.code}). Try again later.", 502)
+    except (OSError, ValueError, KeyError):
+        raise Problem("Can't reach Wikipedia. Check your internet connection.", 502)
+    return None if "missing" in page or "invalid" in page else page
+
+
+def draft(article):
+    """The first few sentences, about 200 to 400 characters, as a starting point for editing."""
+    body = " ".join(line.strip() for line in article.splitlines() if line.strip() and not line.startswith("="))
+    result = ""
+    for sentence in re.split(r"(?<=[a-zåäö)][.!?])\s+(?=[A-ZÅÄÖ])", body):
+        if result and (len(result) >= 200 or len(result) + len(sentence) > 400):
+            break
+        result = f"{result} {sentence}".strip()
+    return result[:600]
+
+
+def fetch_species(data):
+    """Look the album up in Finnish Wikipedia and follow its links to Swedish and English."""
+    album = find_album(data.get("album"))
+    title = album["title"]
+    url = urlsplit(album.get("info", {}).get("fi", {}).get("url", ""))
+    if url.netloc == "fi.wikipedia.org" and url.path.startswith("/wiki/"):
+        title = unquote(url.path[len("/wiki/"):])
+    page = wikipedia("fi", title)
+    if not page or not page.get("extract"):
+        raise Problem(f'Finnish Wikipedia has no article called "{title}". Paste the right link into the Finnish source field and fetch again.', 404)
+    if "disambiguation" in page.get("pageprops", {}):
+        raise Problem(f'"{title}" has several meanings in Wikipedia. Paste the right link into the Finnish source field and fetch again.', 404)
+    latin = re.search(r"\(([A-Z][a-z]+ [a-z]+)\b", page["extract"][:400])
+    info = {"latin": latin[1] if latin else "", "fi": {"text": draft(page["extract"]), "url": page["fullurl"]}}
+    links = {link["lang"]: link["*"] for link in page.get("langlinks", [])}
+    for lang in ("sv", "en"):
+        other = wikipedia(lang, links[lang]) if lang in links else None
+        if other and other.get("extract"):
+            info[lang] = {"text": draft(other["extract"]), "url": other["fullurl"]}
+    return {"info": info}
+
+
 def save(data):
     cfg, version = read_config()
     if data.get("version") != version:
@@ -140,6 +209,9 @@ def save(data):
             row["group"] = a["group"]
         if a.get("cover") in photo_files(folder):
             row["cover"] = a["cover"]
+        info = species_info(a.get("info"))
+        if info:
+            row["info"] = info
         albums.append(row)
     cfg["title"] = text(new.get("title"), "The site title")
     cfg["subtitle"] = text(new.get("subtitle"), "The subtitle")
@@ -271,7 +343,7 @@ def publish(_=None):
 
 
 ACTIONS = {"/api/save": save, "/api/album/remove": remove_album, "/api/photo/remove": remove_photo,
-           "/api/build": build, "/api/publish": publish}
+           "/api/species": fetch_species, "/api/build": build, "/api/publish": publish}
 
 
 class Handler(BaseHTTPRequestHandler):

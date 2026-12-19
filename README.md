@@ -16,6 +16,7 @@ Or do it by hand:
 The site is built in Finnish (top level), Swedish (`/sv/`) and English (`/en/`). Album names are
 `title`, `title_sv` and `title_en` in `site.json`, category names are in `group_names`, and the
 subtitle is `subtitle`, `subtitle_sv` and `subtitle_en`. A missing translation shows the Finnish text.
+Species texts are in each album's `info`, and show only in the languages that have a text.
 The small labels are in `WORDS` in `build.py`.
 
 Edit `site.json` for titles, years, album order, groups and the opening photo (`hero`, an album

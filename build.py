@@ -3,6 +3,7 @@
 import hashlib, io, json, random, re, shutil, sys, unicodedata
 from html import escape
 from pathlib import Path
+from urllib.parse import unquote, urlsplit
 from PIL import Image, ImageCms, ImageDraw, ImageFilter, ImageOps
 
 ROOT = Path(__file__).resolve().parent
@@ -22,15 +23,18 @@ WORDS = {
     "fi": {"soon": "Kuva tulossa", "filter": "Rajaa albumeja", "all": "Kaikki", "albums": "Albumit",
            "photo": "kuva", "others": "Muut albumit", "prev": "Edellinen", "next": "Seuraava",
            "all_albums": "Kaikki albumit", "close": "Sulje", "prev_photo": "Edellinen kuva",
-           "next_photo": "Seuraava kuva", "language": "Kieli"},
+           "next_photo": "Seuraava kuva", "language": "Kieli",
+           "about": "Tietoa lajista", "source": "Lähde", "based": "Perustuu Wikipedian artikkeliin"},
     "sv": {"soon": "Bild kommer", "filter": "Filtrera album", "all": "Alla", "albums": "Album",
            "photo": "bild", "others": "Andra album", "prev": "Föregående", "next": "Nästa",
            "all_albums": "Alla album", "close": "Stäng", "prev_photo": "Föregående bild",
-           "next_photo": "Nästa bild", "language": "Språk"},
+           "next_photo": "Nästa bild", "language": "Språk",
+           "about": "Om arten", "source": "Källa", "based": "Baserat på Wikipedia-artikeln"},
     "en": {"soon": "Photo coming soon", "filter": "Filter albums", "all": "All", "albums": "Albums",
            "photo": "photo", "others": "Other albums", "prev": "Previous", "next": "Next",
            "all_albums": "All albums", "close": "Close", "prev_photo": "Previous photo",
-           "next_photo": "Next photo", "language": "Language"},
+           "next_photo": "Next photo", "language": "Language",
+           "about": "About the species", "source": "Source", "based": "Based on the Wikipedia article"},
 }
 
 
@@ -237,6 +241,27 @@ def home(cfg, albums):
 </main>""", root, "", hero["cover_photo"])
 
 
+def species(cfg, a):
+    """Short text about the species with its source, shown only in languages that have a text."""
+    info, words = a.get("info", {}), WORDS[cfg["lang"]]
+    entry = info.get(cfg["lang"], {})
+    if not entry.get("text"):
+        return ""
+    latin = f' <i lang="la">{escape(info["latin"])}</i>' if info.get("latin") else ""
+    source, url = "", entry.get("url", "")
+    if url.startswith("https://"):
+        parts = urlsplit(url)
+        if parts.netloc.endswith(".wikipedia.org"):
+            name = unquote(parts.path.rsplit("/", 1)[-1]).replace("_", " ")
+            source = (f'{words["based"]} <a href="{escape(url)}">{escape(name)}</a>, '
+                      f'<a href="https://creativecommons.org/licenses/by-sa/4.0/deed.{cfg["lang"]}" rel="license">CC BY-SA 4.0</a>')
+        else:
+            source = f'{words["source"]}: <a href="{escape(url)}">{escape(parts.netloc.removeprefix("www."))}</a>'
+        source = f'<p class="source">{source}</p>'
+    return (f'<section class="species" aria-label="{words["about"]}"><h2>{escape(a["title"])}{latin}</h2>'
+            f'<p>{escape(entry["text"])}</p>{source}</section>')
+
+
 def album(cfg, albums, i):
     a, words = albums[i], WORDS[cfg["lang"]]
     root = "../" if cfg["lang"] == "fi" else "../../"
@@ -261,6 +286,7 @@ def album(cfg, albums, i):
 <div class="heading"><h1>{escape(a['title'])}</h1><p>{escape(meta(a, words))}</p></div>
 <div class="gallery{single}">
 {shots}</div>
+{species(cfg, a)}
 {nav}
 </main>
 <dialog class="viewer" aria-label="{escape(a['title'])}">
