@@ -3,7 +3,8 @@
 1. Put photos (JPEG, PNG, TIFF or WebP) in the album folders inside `kuvat/`.
    The first photo by file name is the album cover. A new folder becomes a new album.
 2. Double-click `Update site.command` to rebuild the site and preview it.
-3. Commit and push. GitHub Pages serves the `docs/` folder.
+3. Double-click `Publish site.command` to put it online. It shows the preview and asks before
+   uploading. GitHub Pages serves the `docs/` folder.
 
 Edit `site.json` for titles, years, album order, groups and the opening photo (`hero`, an album
 folder), and `hero_text` (`"right"` or `"left"`) to keep the title off the subject. Set `show_placeholders` to `false` to hide albums that have no photos yet.
