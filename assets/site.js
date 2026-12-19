@@ -2,9 +2,7 @@
 const filters = document.querySelector('.filters');
 if (filters) {
   filters.hidden = false;
-  filters.addEventListener('click', (e) => {
-    const button = e.target.closest('button');
-    if (!button) return;
+  const choose = (button) => {
     for (const b of filters.children) b.setAttribute('aria-pressed', b === button);
     const tiles = [...document.querySelectorAll('.tile')];
     const wanted = button.dataset.filter;
@@ -14,7 +12,25 @@ if (filters) {
     }
     const shown = tiles.filter((t) => !t.hidden);
     if (shown.length % 2) shown.at(-1).classList.add('wide');
+    // Keep the category when switching language
+    const anchor = button.dataset.anchor ? `#${button.dataset.anchor}` : '';
+    for (const link of document.querySelectorAll('.langs a')) link.href = link.href.split('#')[0] + anchor;
+  };
+  filters.addEventListener('click', (e) => {
+    const button = e.target.closest('button');
+    if (!button) return;
+    choose(button);
+    // Remember the category in the address, so Back and shared links return to it
+    history.replaceState(null, '', button.dataset.anchor ? `#${button.dataset.anchor}` : location.pathname + location.search);
   });
+  const fromAddress = () => {
+    const button = [...filters.children].find((b) => b.dataset.anchor && `#${b.dataset.anchor}` === location.hash);
+    if (!button) return;
+    choose(button);
+    document.querySelector('#albumit').scrollIntoView({ behavior: 'instant' });
+  };
+  fromAddress();
+  addEventListener('hashchange', fromAddress);
 }
 
 // Full-screen photo viewer on album pages

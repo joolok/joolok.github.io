@@ -208,11 +208,20 @@ def meta(a, words):
     return " · ".join(str(x) for x in (a.get("year"), note) if x)
 
 
+def used_groups(cfg, albums):
+    return [g for g in cfg["groups"] if any(a.get("group") == g for a in albums)]
+
+
+def group_anchor(g):
+    """Address ending that opens the front page with this category selected."""
+    return "kategoria-" + (slugify(g) or hashlib.sha256(g.encode()).hexdigest()[:6])
+
+
 def home(cfg, albums):
     words, root = WORDS[cfg["lang"]], "" if cfg["lang"] == "fi" else "../"
     hero = next((a for a in albums if a["folder"] == cfg.get("hero")), albums[0])
-    groups = [g for g in cfg["groups"] if any(a.get("group") == g for a in albums)]
-    buttons = "".join(f'<button type="button" data-filter="{escape(g)}" aria-pressed="false">{escape(cfg["group_label"][g])}</button>'
+    groups = used_groups(cfg, albums)
+    buttons = "".join(f'<button type="button" data-filter="{escape(g)}" data-anchor="{group_anchor(g)}" aria-pressed="false">{escape(cfg["group_label"][g])}</button>'
                       for g in groups)
     filters = (f'<div class="filters" role="group" aria-label="{words["filter"]}" hidden>'
                f'<button type="button" data-filter="" aria-pressed="true">{words["all"]}</button>{buttons}</div>'
@@ -278,11 +287,16 @@ def album(cfg, albums, i):
         nav = (f'<nav class="pager" aria-label="{words["others"]}">'
                f'<a href="../{prev["slug"]}/" rel="prev"><span>{words["prev"]}</span>{escape(prev["title"])}</a>'
                f'<a href="../{nxt["slug"]}/" rel="next"><span>{words["next"]}</span>{escape(nxt["title"])}</a></nav>')
+    back, groups = "", used_groups(cfg, albums)
+    if len(groups) > 1 and a.get("group") in groups:
+        back = (f'<a class="back" href="../#{group_anchor(a["group"])}">'
+                f'<span aria-hidden="true">← </span>{escape(cfg["group_label"][a["group"]])}</a>')
     single = " single" if len(a["photos"]) == 1 else ""
     return page(cfg, f"{a['title']} – {cfg['name']}", f"""<header class="bar">
 <a href="../">{escape(cfg['name'])}</a><a href="../#albumit">{words["all_albums"]}</a>{switcher(cfg, root, a["slug"] + "/")}
 </header>
 <main>
+{back}
 <div class="heading"><h1>{escape(a['title'])}</h1><p>{escape(meta(a, words))}</p></div>
 <div class="gallery{single}">
 {shots}</div>
