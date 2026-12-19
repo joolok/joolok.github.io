@@ -11,6 +11,9 @@
   "groups": ["Linnut", "Nisäkkäät", "Maisemat", "B&W", "Kaupunkimaisema"],
   "group_names": {"Linnut": {"sv": "Fåglar", "en": "Birds"}, "Nisäkkäät": {"sv": "Däggdjur", "en": "Mammals"}, "Maisemat": {"sv": "Landskap", "en": "Landscapes"}, "B&W": {"sv": "B&W", "en": "B&W"}, "Kaupunkimaisema": {"sv": "stadsbild", "en": "urban landscape"}},
   "albums": [
+    {"folder": "viherpeippo", "title": "Viherpeippo", "year": 2026, "group": "Linnut"},
+    {"folder": "viiksitimali", "title": "Viiksitimali", "title_sv": "skäggmes.", "title_en": "bearded reedling", "year": 2026, "group": "Linnut"},
+    {"folder": "sarvipollo", "title": "Sarvipöllö", "title_sv": "hornuggla", "title_en": "long-eared owl", "year": 2026, "group": "Linnut"},
     {"folder": "helsinki", "title": "Helsinki", "year": 2026, "group": "Kaupunkimaisema"},
     {"folder": "kaupunki", "title": "Countryside", "title_sv": "Landsbygd", "title_en": "Countryside", "year": 2026, "group": "B&W"},
     {"folder": "hippiainen", "title": "Hippiäinen", "title_sv": "Kungsfågel", "title_en": "Goldcrest", "year": 2024, "group": "Linnut"},
