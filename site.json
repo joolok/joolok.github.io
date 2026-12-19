@@ -6,8 +6,9 @@
   "hero": "hippiainen",
   "hero_text": "right",
   "show_placeholders": false,
-  "groups": ["Linnut", "Nisäkkäät", "Maisemat"],
+  "groups": ["Linnut", "Nisäkkäät", "Maisemat", "B&W"],
   "albums": [
+    {"folder": "kaupunki", "title": "Countryside", "year": 2026, "group": "B&W"},
     {"folder": "hippiainen", "title": "Hippiäinen", "year": 2024, "group": "Linnut"},
     {"folder": "puukiipija", "title": "Puukiipijä", "year": 2024, "group": "Linnut"},
     {"folder": "maisema", "title": "Maisema", "year": 2023, "group": "Maisemat"},

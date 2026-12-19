@@ -17,16 +17,18 @@ if git diff --cached --quiet && [ -z "$(git log origin/main..HEAD --oneline)" ];
   exit 0
 fi
 
-.venv/bin/python -m http.server 8123 --bind 127.0.0.1 --directory docs >/dev/null 2>&1 &
-server=$!
-trap 'kill $server 2>/dev/null' EXIT
-sleep 1
-open http://localhost:8123
-echo; echo "The preview is open in your browser. Only the albums listed above will be on the site."
-read "answer?Publish this to the internet? Type y and press Enter (anything else cancels): "
-if [[ "$answer" != [yY]* ]]; then
-  echo "Cancelled. Nothing was published."
-  exit 0
+if [ "$1" != "--yes" ]; then   # the Manage page has already asked
+  .venv/bin/python -m http.server 8123 --bind 127.0.0.1 --directory docs >/dev/null 2>&1 &
+  server=$!
+  trap 'kill $server 2>/dev/null' EXIT
+  sleep 1
+  open http://localhost:8123
+  echo; echo "The preview is open in your browser. Only the albums listed above will be on the site."
+  read "answer?Publish this to the internet? Type y and press Enter (anything else cancels): "
+  if [[ "$answer" != [yY]* ]]; then
+    echo "Cancelled. Nothing was published."
+    exit 0
+  fi
 fi
 
 git diff --cached --quiet || git commit -q -m "Update site $(date '+%Y-%m-%d %H:%M')" || fail "Could not save the changes. Nothing was published."
@@ -40,7 +42,7 @@ for i in {1..30}; do
   state=$(gh api repos/joolok/joolok.github.io/pages/builds/latest --jq '.commit + " " + .status' 2>/dev/null)
   if [ "$state" = "$commit built" ]; then
     echo "✓ Published: https://joolok.github.io  (reload the page if you see the old version)"
-    open https://joolok.github.io
+    [ "$1" = "--yes" ] || open https://joolok.github.io
     exit 0
   fi
   [ "$state" = "$commit errored" ] && fail "GitHub received the files but could not update the website. Try again later."

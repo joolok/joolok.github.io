@@ -1,0 +1,349 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Manage portfolio</title>
+<link rel="icon" href="data:,">
+<style>
+:root {
+  --bg: #10120f; --panel: #191c17; --field: #23271f; --line: #363b31; --text: #eceae2; --muted: #a9ac9e;
+  --crest: #e9bd2f; --bad: #ff9d85; color-scheme: dark;
+}
+* { box-sizing: border-box; margin: 0; }
+body { background: var(--bg); color: var(--text); font: 400 1rem/1.5 "Avenir Next", Avenir, system-ui, sans-serif; }
+button, input, select { font: inherit; color: inherit; }
+button, .button { display: inline-flex; align-items: center; justify-content: center; min-height: 40px; padding: 6px 16px; border: 1px solid var(--line); border-radius: 6px; background: var(--field); cursor: pointer; }
+button:hover, .button:hover { border-color: var(--muted); }
+button:disabled { opacity: .4; cursor: default; }
+button.main { background: var(--crest); border-color: var(--crest); color: #17180f; font-weight: 600; }
+button.plain { background: none; border-color: transparent; color: var(--muted); }
+button.plain:hover { color: var(--text); }
+button.icon { width: 40px; padding: 0; }
+input:not([type=file]), select { width: 100%; min-height: 40px; padding: 6px 10px; border: 1px solid var(--line); border-radius: 6px; background: var(--field); }
+:focus-visible, .button:focus-within { outline: 3px solid var(--crest); outline-offset: 2px; }
+label { display: grid; gap: 4px; color: var(--muted); }
+label > * { color: var(--text); }
+.button input { position: absolute; width: 1px; height: 1px; opacity: 0; }
+
+header { position: sticky; top: 0; z-index: 2; display: flex; flex-wrap: wrap; align-items: center; gap: 10px 16px; padding: 12px clamp(16px, 4vw, 40px); background: var(--bg); border-bottom: 1px solid var(--line); }
+h1 { font-size: 1.25rem; }
+#status { flex: 1 1 200px; color: var(--muted); }
+#status.bad { color: var(--bad); }
+main { max-width: 1080px; margin: 0 auto; padding: 28px clamp(16px, 4vw, 40px) 80px; display: grid; gap: 44px; }
+h2 { font-size: 1.4rem; line-height: 1.2; margin-bottom: 4px; }
+.hint { color: var(--muted); max-width: 65ch; margin-bottom: 16px; }
+
+.categories { display: grid; gap: 8px; max-width: 560px; list-style: none; padding: 0; }
+.categories li, .add { display: flex; gap: 8px; }
+.categories input, .add input { flex: 1; min-width: 0; }
+.add { max-width: 560px; margin-top: 12px; }
+.add button { flex: none; }
+
+#albums { display: grid; gap: 16px; margin-top: 20px; }
+.album { background: var(--panel); border: 1px solid var(--line); border-radius: 10px; padding: 16px; }
+.album.over { border-color: var(--crest); }
+.fields { display: grid; grid-template-columns: 1fr 110px 190px auto; gap: 12px; align-items: end; }
+.moves { display: flex; gap: 6px; }
+.photos { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 14px; }
+.photo { position: relative; }
+.photo img { display: block; height: 120px; width: auto; max-width: 240px; object-fit: cover; border-radius: 4px; background: var(--field); }
+.photo button { position: absolute; top: 4px; right: 4px; width: 32px; min-height: 32px; padding: 0; border-radius: 50%; background: #10120fd9; }
+.photo span { position: absolute; left: 6px; bottom: 6px; padding: 0 8px; border-radius: 4px; background: #10120fd9; }
+.foot { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 14px; margin-top: 14px; }
+.foot p { flex: 1 1 200px; color: var(--muted); }
+.front { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+@media (max-width: 720px) { .fields, .front { grid-template-columns: 1fr 1fr; } .fields label:first-child { grid-column: 1 / -1; } }
+
+dialog { margin: auto; width: min(560px, calc(100vw - 32px)); padding: 24px; border: 1px solid var(--line); border-radius: 12px; background: var(--panel); color: var(--text); }
+dialog::backdrop { background: #000a; }
+dialog p { margin: 10px 0; }
+dialog pre { max-height: 240px; overflow: auto; padding: 12px; border-radius: 6px; background: var(--bg); white-space: pre-wrap; font-size: .9rem; }
+.actions { display: flex; justify-content: flex-end; gap: 10px; margin-top: 18px; }
+a { color: var(--crest); }
+</style>
+</head>
+<body>
+<header>
+  <h1>Manage portfolio</h1>
+  <p id="status" role="status">Loading…</p>
+  <button type="button" id="preview">Preview</button>
+  <button type="button" id="publish" class="main">Publish…</button>
+</header>
+<main>
+  <section>
+    <h2>Categories</h2>
+    <p class="hint">Visitors use these to filter albums. The filter appears on the site once albums with photos cover at least two categories.</p>
+    <ul class="categories" id="categories"></ul>
+    <form class="add" id="add-category">
+      <input name="name" aria-label="New category name" placeholder="New category, e.g. Hyönteiset" maxlength="40" required>
+      <button>Add category</button>
+    </form>
+  </section>
+  <section>
+    <h2>Albums</h2>
+    <p class="hint">Drag photos onto an album, or use Add photos. Albums without photos stay hidden on the site.</p>
+    <form class="add" id="add-album">
+      <input name="name" aria-label="New album name" placeholder="New album, e.g. Närhi" maxlength="80" required>
+      <button>Add album</button>
+    </form>
+    <div id="albums"></div>
+  </section>
+  <section>
+    <h2>Front page</h2>
+    <p class="hint">The opening photo is the first photo of the album you choose.</p>
+    <div class="front" id="front"></div>
+  </section>
+</main>
+<dialog id="dialog"><h2></h2><div class="body"></div><div class="actions"></div></dialog>
+
+<script>
+const $ = (s) => document.querySelector(s);
+let cfg, version, queue = Promise.resolve(), busy = 0;
+
+function el(tag, props = {}, ...children) {
+  const { aria, key, ...rest } = props;
+  const node = Object.assign(document.createElement(tag), rest);
+  if (aria) node.setAttribute('aria-label', aria);
+  if (key) node.dataset.key = key;
+  node.append(...children);
+  return node;
+}
+
+function status(message, bad = false) {
+  $('#status').textContent = message;
+  $('#status').classList.toggle('bad', bad);
+}
+
+async function api(path, body, raw = false) {
+  let response;
+  try {
+    response = await fetch(path, body === undefined ? {} :
+      { method: 'POST', headers: { 'X-Portfolio': '1' }, body: raw ? body : JSON.stringify(body) });
+  } catch {
+    throw new Error('Can’t reach the manager. Double-click “Manage site” again, then reload this page.');
+  }
+  const result = await response.json();
+  if (!response.ok) throw new Error(result.error);
+  return result;
+}
+
+// Changes run one after another, each starting from the latest saved state.
+function run(message, work) {
+  busy++;
+  queue = queue.then(async () => {
+    status(message);
+    try {
+      status(await work() ?? 'Saved on this Mac');
+    } catch (e) {
+      status(e.message, true);
+      try { accept(await api('/api/state')); } catch { /* the first message says what to do */ }
+    } finally { busy--; }
+  });
+  return queue;
+}
+
+function accept(state) {
+  cfg = state.config;
+  version = state.version;
+  render();
+}
+
+const change = (edit) => run('Saving…', async () => {
+  const config = structuredClone(cfg);
+  if (edit(config) === false) return;
+  accept(await api('/api/save', { version, config }));
+});
+
+const albumIn = (config, folder) => config.albums.find((a) => a.folder === folder);
+
+function move(list, from, to) {
+  if (to < 0 || to >= list.length) return false;
+  list.splice(to, 0, list.splice(from, 1)[0]);
+}
+
+function ask(title, body, yes) {
+  const box = $('#dialog');
+  box.querySelector('h2').textContent = title;
+  box.querySelector('.body').replaceChildren(...body);
+  return new Promise((resolve) => {
+    const close = (answer) => { box.onclose = null; box.close(); resolve(answer); };
+    box.onclose = () => resolve(false);
+    box.querySelector('.actions').replaceChildren(
+      el('button', { type: 'button', textContent: 'Cancel', onclick: () => close(false) }),
+      el('button', { type: 'button', className: 'main', textContent: yes, onclick: () => close(true) }));
+    box.showModal();
+  });
+}
+
+const p = (text) => el('p', { textContent: text });
+const photos = (n) => n === 1 ? '1 photo' : `${n} photos`;
+
+async function upload(folder, files) {
+  files = [...files];
+  if (!files.length) return;
+  await run('Adding photos…', async () => {
+    const problems = [];
+    let last;
+    for (const [i, file] of files.entries()) {
+      status(`Adding photo ${i + 1} of ${files.length}…`);
+      try {
+        last = await api(`/api/photo?album=${encodeURIComponent(folder)}&name=${encodeURIComponent(file.name)}`, file, true);
+      } catch (e) { problems.push(e.message); }
+    }
+    if (last) accept(last);
+    if (problems.length) throw new Error(problems.join(' '));
+    return `Added ${photos(files.length)}`;
+  });
+}
+
+function albumCard(a, i) {
+  const set = (field) => (e) => {
+    const value = e.target.value;
+    change((c) => { albumIn(c, a.folder)[field] = value; });
+  };
+  const key = (name) => `${a.folder}/${name}`;
+  const group = el('select', { key: key('group'), onchange: set('group') },
+    el('option', { value: '', textContent: 'No category' }),
+    ...cfg.groups.map((g) => el('option', { value: g, textContent: g })));
+  group.value = a.group ?? '';
+  const card = el('article', { className: 'album' },
+    el('div', { className: 'fields' },
+      el('label', {}, 'Name', el('input', { key: key('title'), value: a.title, maxLength: 80, onchange: set('title') })),
+      el('label', {}, 'Year', el('input', { key: key('year'), value: a.year ?? '', inputMode: 'numeric', maxLength: 4, onchange: set('year') })),
+      el('label', {}, 'Category', group),
+      el('div', { className: 'moves' },
+        el('button', { type: 'button', className: 'icon', textContent: '↑', key: key('up'), aria: `Move ${a.title} up`, disabled: i === 0,
+          onclick: () => change((c) => move(c.albums, i, i - 1)) }),
+        el('button', { type: 'button', className: 'icon', textContent: '↓', key: key('down'), aria: `Move ${a.title} down`, disabled: i === cfg.albums.length - 1,
+          onclick: () => change((c) => move(c.albums, i, i + 1)) }))));
+  if (a.photos.length) {
+    card.append(el('div', { className: 'photos' }, ...a.photos.map((name, n) => {
+      const query = `album=${encodeURIComponent(a.folder)}&name=${encodeURIComponent(name)}`;
+      return el('div', { className: 'photo', title: name },
+        el('img', { src: `/thumb?${query}`, alt: name, loading: 'lazy' }),
+        ...(n === 0 ? [el('span', { textContent: 'Cover' })] : []),
+        el('button', { type: 'button', textContent: '✕', aria: `Remove photo ${name}`, onclick: async () => {
+          if (await ask('Remove this photo?', [p(`${name} will be moved to the “removed” folder on this Mac. It leaves the website the next time you publish.`)], 'Remove photo'))
+            run('Removing…', async () => accept(await api('/api/photo/remove', { album: a.folder, name })));
+        } }));
+    })));
+  }
+  const input = el('input', { type: 'file', multiple: true, accept: '.jpg,.jpeg,.png,.tif,.tiff,.webp', key: key('files'),
+    onchange: (e) => upload(a.folder, e.target.files) });
+  card.append(el('div', { className: 'foot' },
+    el('label', { className: 'button' }, 'Add photos', input),
+    p(a.photos.length ? photos(a.photos.length) : 'No photos yet, so it’s hidden on the site'),
+    el('button', { type: 'button', className: 'plain', textContent: 'Remove album', onclick: async () => {
+      const note = a.photos.length ? `The album and its ${photos(a.photos.length)} will be moved to the “removed” folder on this Mac.` : 'The album is empty, so nothing else is affected.';
+      if (await ask(`Remove ${a.title}?`, [p(note)], 'Remove album'))
+        run('Removing…', async () => accept(await api('/api/album/remove', { album: a.folder })));
+    } })));
+  card.addEventListener('dragover', (e) => { if (e.dataTransfer.types.includes('Files')) { e.preventDefault(); card.classList.add('over'); } });
+  card.addEventListener('dragleave', (e) => { if (!card.contains(e.relatedTarget)) card.classList.remove('over'); });
+  card.addEventListener('drop', (e) => { e.preventDefault(); e.stopPropagation(); card.classList.remove('over'); upload(a.folder, e.dataTransfer.files); });
+  return card;
+}
+
+function categoryRow(g, i) {
+  const used = cfg.albums.filter((a) => a.group === g).length;
+  return el('li', {},
+    el('input', { key: `category/${i}`, value: g, maxLength: 40, aria: `Name of category ${g}`, onchange: (e) => {
+      const name = e.target.value.trim();
+      change((c) => {
+        c.groups[i] = name;
+        for (const a of c.albums) if (a.group === g) a.group = name;
+      });
+    } }),
+    el('button', { type: 'button', className: 'icon', textContent: '↑', aria: `Move ${g} up`, disabled: i === 0, onclick: () => change((c) => move(c.groups, i, i - 1)) }),
+    el('button', { type: 'button', className: 'icon', textContent: '↓', aria: `Move ${g} down`, disabled: i === cfg.groups.length - 1, onclick: () => change((c) => move(c.groups, i, i + 1)) }),
+    el('button', { type: 'button', className: 'plain', textContent: 'Remove', aria: `Remove category ${g}`, onclick: async () => {
+      if (used && !await ask(`Remove ${g}?`, [p(`${used === 1 ? '1 album loses' : `${used} albums lose`} this category. The albums and photos stay.`)], 'Remove category')) return;
+      change((c) => {
+        c.groups = c.groups.filter((x) => x !== g);
+        for (const a of c.albums) if (a.group === g) a.group = '';
+      });
+    } }));
+}
+
+function render() {
+  const focus = document.activeElement?.dataset?.key;
+  $('#categories').replaceChildren(...cfg.groups.map(categoryRow));
+  $('#albums').replaceChildren(...cfg.albums.map(albumCard));
+  const field = (name) => ({ key: `front/${name}`, onchange: (e) => { const v = e.target.value; change((c) => { c[name] = v; }); } });
+  const hero = el('select', field('hero'), ...cfg.albums.map((a) =>
+    el('option', { value: a.folder, textContent: a.title + (a.photos.length ? '' : ' (no photos yet)') })));
+  hero.value = cfg.hero;
+  const side = el('select', field('hero_text'),
+    el('option', { value: 'left', textContent: 'Left' }), el('option', { value: 'right', textContent: 'Right' }));
+  side.value = cfg.hero_text === 'right' ? 'right' : 'left';
+  $('#front').replaceChildren(
+    el('label', {}, 'Title', el('input', { value: cfg.title, maxLength: 200, ...field('title') })),
+    el('label', {}, 'Subtitle', el('input', { value: cfg.subtitle, maxLength: 200, ...field('subtitle') })),
+    el('label', {}, 'Opening photo from', hero),
+    el('label', {}, 'Title position on computers', side));
+  if (focus) document.querySelector(`[data-key="${CSS.escape(focus)}"]`)?.focus();
+}
+
+$('#add-category').onsubmit = (e) => {
+  e.preventDefault();
+  const name = e.target.name.value.trim();
+  if (!name) return;
+  e.target.reset();
+  change((c) => { c.groups.push(name); });
+};
+
+$('#add-album').onsubmit = (e) => {
+  e.preventDefault();
+  const title = e.target.name.value.trim();
+  if (!title) return;
+  e.target.reset();
+  change((c) => { c.albums.unshift({ title, year: new Date().getFullYear() }); });
+};
+
+$('#preview').onclick = () => {
+  const tab = window.open('', '_blank');     // opened now so the browser doesn't block it
+  run('Building the preview…', async () => {
+    try { await api('/api/build', {}); } catch (e) { tab?.close(); throw e; }
+    if (tab) tab.location = '/preview/'; else location = '/preview/';
+    return 'Preview opened in a new tab';
+  });
+};
+
+$('#publish').onclick = async () => {
+  await queue;
+  const shown = cfg?.albums.filter((a) => a.photos.length) ?? [];
+  if (!shown.length) return status('Add at least one photo before publishing.', true);
+  const list = shown.map((a) => `${a.title} (${photos(a.photos.length)})`).join(', ');
+  if (!await ask('Publish to the internet?', [p(`The website will show: ${list}.`), p('Anyone can see and download published photos.')], 'Publish')) return;
+  run('Publishing…', async () => {
+    let job = await api('/api/publish', {});
+    $('#publish').disabled = true;
+    try {
+      while (job.running) {
+        await new Promise((r) => setTimeout(r, 1500));
+        job = await api('/api/publish');
+        status(job.log.includes('Waiting for GitHub') ? 'Uploaded. Waiting for GitHub to update the website…' : 'Publishing…');
+      }
+    } finally { $('#publish').disabled = false; }
+    const box = $('#dialog');
+    const last = job.log.trim().split('\n').at(-1);
+    box.querySelector('h2').textContent = !job.ok ? 'Publishing failed' : 'Finished';
+    box.querySelector('.body').replaceChildren(...(job.ok
+      ? [p(last), el('p', {}, el('a', { href: 'https://joolok.github.io', target: '_blank', rel: 'noopener', textContent: 'Open the website' }))]
+      : [p('Nothing on this Mac was lost. Details:'), el('pre', { textContent: job.log })]));
+    box.querySelector('.actions').replaceChildren(el('button', { type: 'button', textContent: 'Close', onclick: () => box.close() }));
+    box.onclose = null;
+    box.showModal();
+    return job.ok ? 'Publishing finished' : 'Publishing failed';
+  });
+};
+
+// A photo dropped outside an album must not replace this page
+for (const type of ['dragover', 'drop']) addEventListener(type, (e) => e.preventDefault());
+addEventListener('beforeunload', (e) => { if (busy) e.preventDefault(); });
+
+run('Loading…', async () => { accept(await api('/api/state')); return 'Changes are saved on this Mac until you publish'; });
+</script>
+</body>
+</html>

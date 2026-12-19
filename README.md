@@ -1,5 +1,11 @@
 # Photo portfolio
 
+**Easiest way:** double-click `Manage site.command`. It opens a page on this Mac for adding
+categories, albums and photos, previewing and publishing. Anything you remove there is moved to
+`removed/`, not deleted.
+
+Or do it by hand:
+
 1. Put photos (JPEG, PNG, TIFF or WebP) in the album folders inside `kuvat/`.
    The first photo by file name is the album cover. A new folder becomes a new album.
 2. Double-click `Update site.command` to rebuild the site and preview it.
