@@ -5,3 +5,5 @@ removed/
 .venv/
 .DS_Store
 __pycache__/
+# Working notes stay on this Mac
+CLAUDE.md

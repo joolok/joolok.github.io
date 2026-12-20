@@ -24,5 +24,9 @@ Edit `site.json` for titles, album order, groups and the opening photo (`hero`, 
 folder), and `hero_text` (`"right"` or `"left"`) to keep the title off the subject. Set `show_placeholders` to `false` to hide albums that have no photos yet.
 Everything in `docs/` is generated, so don't edit it by hand.
 
+Publishing stops if the folder holds anything that isn't part of the website. The list of allowed
+files is in `check_publish.py`. The image library's version is fixed in `requirements.txt`; change the
+number there to update it, and the next start installs it.
+
 Originals in `kuvat/` are never uploaded: keep your own backup of them.
 Web copies are at most 2400 px, with location and camera data removed.

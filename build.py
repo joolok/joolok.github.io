@@ -14,6 +14,9 @@ WIDTHS = (640, 1280, 2400)   # longest side, in pixels
 TYPES = {".jpg", ".jpeg", ".png", ".tif", ".tiff", ".webp"}
 RESERVED = {"img", "assets", "sv", "en"}   # folder names the site needs for itself
 used = set()
+# Browsers only run and show what comes from the site itself. Inline styles are needed for photo shapes.
+POLICY = ("default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self'; "
+          "base-uri 'none'; form-action 'none'")
 VERSION = hashlib.sha256(b"".join(
     p.read_bytes() for p in sorted((ROOT / "assets").iterdir()) if p.is_file())).hexdigest()[:8]
 
@@ -208,6 +211,7 @@ def page(cfg, title, body, root, path, share):
 <html lang="{cfg['lang']}">
 <head>
 <meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="{POLICY}">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>{escape(title)}</title>
 <meta name="description" content="{escape(cfg['subtitle'])}">

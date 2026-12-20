@@ -8,8 +8,10 @@ if [ ! -x .venv/bin/python ]; then
   echo "First run: setting up…"
   python3 -m venv .venv || fail "Setup failed. Nothing was published."
 fi
-.venv/bin/python -c "import PIL" 2>/dev/null || .venv/bin/pip install -q -r requirements.txt || fail "Setup failed. Nothing was published."
+.venv/bin/python -c "import PIL; assert f'Pillow=={PIL.__version__}' == open('requirements.txt').read().strip()" 2>/dev/null || .venv/bin/pip install -q -r requirements.txt || fail "Setup failed. Nothing was published."
 .venv/bin/python build.py || fail "The site could not be built. Nothing was published."
+
+.venv/bin/python check_publish.py || fail "Nothing was published."
 
 git add -A || fail "Could not prepare the files. Nothing was published."
 if git diff --cached --quiet && [ -z "$(git log origin/main..HEAD --oneline)" ]; then
