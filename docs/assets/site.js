@@ -24,10 +24,14 @@ if (filters) {
     history.replaceState(null, '', button.dataset.anchor ? `#${button.dataset.anchor}` : location.pathname + location.search);
   });
   const fromAddress = () => {
-    const button = [...filters.children].find((b) => b.dataset.anchor && `#${b.dataset.anchor}` === location.hash);
+    // "#category" opens the category, "#category/album" also returns to that album in it
+    const [category, album] = location.hash.slice(1).split('/');
+    const button = [...filters.children].find((b) => b.dataset.anchor && b.dataset.anchor === category);
     if (!button) return;
     choose(button);
-    document.querySelector('#albumit').scrollIntoView({ behavior: 'instant' });
+    const tile = album && [...document.querySelectorAll('.tile')].find((t) => t.dataset.album === album && !t.hidden);
+    if (tile) tile.scrollIntoView({ behavior: 'instant', block: 'center' });
+    else document.querySelector('#albumit').scrollIntoView({ behavior: 'instant' });
   };
   fromAddress();
   addEventListener('hashchange', fromAddress);

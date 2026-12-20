@@ -268,7 +268,7 @@ def home(cfg, albums):
     tiles = ""
     for i, a in enumerate(albums):
         wide = " wide" if i == len(albums) - 1 and len(albums) % 2 else ""
-        tiles += (f'<li class="tile{wide}" data-group="{escape(a.get("group", ""))}"><a href="{a["slug"]}/">'
+        tiles += (f'<li class="tile{wide}" data-album="{a["slug"]}" data-group="{escape(a.get("group", ""))}"><a href="{a["slug"]}/">'
                   f'<span class="frame">{picture(a["cover_photo"], "", root, "(min-width: 700px) 50vw, 100vw")}</span>'
                   f'<span class="label"><span class="name">{escape(a["title"])}</span>'
                   f'{note(a, words, "span")}</span></a></li>\n')
@@ -320,19 +320,26 @@ def album(cfg, albums, i):
     for n, sizes in enumerate(a["photos"], 1):
         big, w, h = sizes[-1]
         alt = a["title"] if len(a["photos"]) == 1 else f'{a["title"]}, {words["photo"]} {n}/{len(a["photos"])}'
-        display = "96vw" if len(a["photos"]) == 1 else "(min-width: 700px) 60vw, 100vw"
+        # As tall as 86% of the window at most, the same limit as in style.css
+        display = f"(min-width: 700px) min(96vw, {86 * w / h:.0f}vh), 100vw"
         shots += (f'<a class="shot" href="{root}img/{big}" style="--r:{w / h:.4f}">'
                   f'{picture(sizes, alt, root, display, eager=n == 1)}</a>\n')
-    nav = ""
-    if len(albums) > 1:
-        prev, nxt = albums[i - 1], albums[(i + 1) % len(albums)]
-        nav = (f'<nav class="pager" aria-label="{words["others"]}">'
-               f'<a href="../{prev["slug"]}/" rel="prev"><span>{words["prev"]}</span>{escape(prev["title"])}</a>'
-               f'<a href="../{nxt["slug"]}/" rel="next"><span>{words["next"]}</span>{escape(nxt["title"])}</a></nav>')
     back, groups = "", used_groups(cfg, albums)
     if len(groups) > 1 and a.get("group") in groups:
-        back = (f'<a class="back" href="../#{group_anchor(a["group"])}">'
+        # The album's name at the end brings the visitor back to the same place in the list
+        back = (f'<a class="back" href="../#{group_anchor(a["group"])}/{a["slug"]}">'
                 f'<span aria-hidden="true">← </span>{escape(cfg["group_label"][a["group"]])}</a>')
+    nav = ""
+    if len(albums) > 1:
+        # Stay within the category, unless this is its only album
+        near = [b for b in albums if b.get("group") == a.get("group")]
+        if len(near) < 2:
+            near = albums
+        at = near.index(a)
+        prev, nxt = near[at - 1], near[(at + 1) % len(near)]
+        nav = (f'<nav class="pager" aria-label="{words["others"]}">'
+               f'<a href="../{prev["slug"]}/" rel="prev"><span>{words["prev"]}</span>{escape(prev["title"])}</a>{back}'
+               f'<a href="../{nxt["slug"]}/" rel="next"><span>{words["next"]}</span>{escape(nxt["title"])}</a></nav>')
     single = " single" if len(a["photos"]) == 1 else ""
     return page(cfg, f"{a['title']} – {cfg['name']}", f"""<header class="bar">
 <a href="../">{escape(cfg['name'])}</a><a href="../#albumit">{words["all_albums"]}</a>{switcher(cfg, root, a["slug"] + "/")}
